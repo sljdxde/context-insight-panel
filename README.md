@@ -1,10 +1,10 @@
-# Orca Context Insight
+# Context Insight for Orca
 
 An Orca adaptation of [dsh-context](https://github.com/bowenliang123/dsh-context): a context
 dashboard for the agent sessions you run in Orca. It estimates what is inside the context window,
 how it grows request by request, and what entered it.
 
-![Orca Context Insight](docs/context-insight-cover.png)
+![Context Insight for Orca](docs/context-insight-cover.png)
 
 ## Orca sessions
 
@@ -12,7 +12,7 @@ The macOS sidebar follows the active agent chat saved by Orca. It checks the act
 workspace, group and tab every 1.5 seconds while visible, verifies the session mapping,
 and clears the display when the selection cannot be resolved. It never substitutes a recent chat.
 
-![Orca Context Insight dashboard](docs/context-insight-dashboard.png)
+![Context Insight for Orca dashboard](docs/context-insight-dashboard.png)
 
 The latest reported usage and window are separate from the estimated mix of visible records.
 Composition is charted as a ring. Tool usage is charted as aggregate input and output bars.

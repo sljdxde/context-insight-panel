@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "context-view-insight",
-  "name": "Orca Context Insight",
-  "version": "0.3.2",
+  "name": "Context Insight for Orca",
+  "version": "0.3.3",
   "description": "Orca adaptation of DSH Context: session, token, prompt and tool-call insight across local agent sessions.",
   "author": {
     "name": "sljdxde",
@@ -13,12 +13,12 @@
   "icon": "docs/context-insight-icon.png",
   "cover": {
     "path": "docs/context-insight-cover.png",
-    "alt": "Orca Context Insight cover showing a live context dashboard with token composition, timing and tool usage charts"
+    "alt": "Context Insight for Orca cover showing a live context dashboard with token composition, timing and tool usage charts"
   },
   "screenshots": [
     {
       "path": "docs/context-insight-dashboard.png",
-      "alt": "Orca Context Insight panel showing the active session's context statistics, token mix, duration, timeline and tool usage",
+      "alt": "Context Insight for Orca panel showing the active session's context statistics, token mix, duration, timeline and tool usage",
       "caption": "Live context composition, token mix, turn timing and tool usage",
       "theme": "light"
     }
@@ -33,7 +33,7 @@
     "panels": [
       {
         "id": "context-view-insight",
-        "title": "Orca Context Insight",
+        "title": "Context Insight for Orca",
         "icon": "blocks",
         "entry": "panel/index.html"
       }
@@ -41,7 +41,7 @@
     "commands": [
       {
         "id": "context-view-insight.refresh",
-        "title": "Orca Context Insight: Refresh"
+        "title": "Context Insight for Orca: Refresh"
       }
     ]
   }
