@@ -576,7 +576,7 @@ test('registers the current-context panel requests and refresh command', async (
   main.activate(fake as never, () => current)
   assert.deepEqual(handlers.get('context.get-current')?.(), current)
   assert.deepEqual(handlers.get('context.refresh-current')?.(), current)
-  assert.equal(commands.get('context-insight.refresh')?.(), '已请求刷新当前会话')
+  assert.equal(commands.get('context-view-insight.refresh')?.(), '已请求刷新当前会话')
   assert.deepEqual(posts, [{ event: 'context.reload', payload: {} }])
 
   const worker = await mountWorker(main)
