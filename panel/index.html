@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orca Context Insight</title>
+    <style>
+      :root {
+        --lc-gap: 9px;
+        --lc-radius: 12px;
+        --lc-canvas: var(--orca-background, #14161a);
+        --lc-surface: var(--orca-card, #1b1e24);
+        --lc-surface-2: var(--orca-secondary, rgba(148, 163, 184, 0.09));
+        --lc-control-track: rgba(148, 163, 184, 0.12);
+        --lc-subpanel-bg: rgba(148, 163, 184, 0.07);
+        --lc-border: var(--orca-border, rgba(148, 163, 184, 0.2));
+        --lc-line-fine: 1px solid var(--lc-border);
+        --lc-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.16);
+        --lc-ink: var(--orca-foreground, #e8ecf1);
+        --lc-ink-2: var(--orca-muted-foreground, #98a2b3);
+        --lc-ink-3: color-mix(in srgb, var(--lc-ink-2) 68%, transparent);
+        --lc-brand: var(--orca-primary, var(--orca-accent, #3b82f6));
+
+        /* Semantic category palette matching Image #1 + dsh-context */
+        --c-input: #f97316;
+        --c-system: #d99100;
+        --c-inject: #8b919d;
+        --c-output: #129bb0;
+        --c-assistant: #cf4c8c;
+        --c-user: #2d7dff;
+        --c-reasoning: #8b68eb;
+        --c-spare: rgba(148, 163, 184, 0.22);
+
+        --c-dur-wait: #2d7dff;
+        --c-dur-think: #8b68eb;
+        --c-dur-reply: #cf4c8c;
+        --c-dur-tool: #10b981;
+        --c-dur-other: #8b919d;
+
+        --blue: var(--c-user);
+        --teal: var(--c-output);
+        --violet: var(--c-reasoning);
+        --orange: var(--c-input);
+        --pink: var(--c-assistant);
+        --amber: var(--c-system);
+        --gray: var(--c-inject);
+        --green: #10b981;
+
+        --ds-dur: 0.2s;
+        --ds-ease: cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --lc-canvas: #eef1f5;
+          --lc-surface: var(--orca-card, #ffffff);
+          --lc-surface-2: #f4f6f9;
+          --lc-control-track: #edf0f4;
+          --lc-subpanel-bg: #f6f8fa;
+          --lc-border: rgba(15, 23, 42, 0.1);
+          --lc-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px rgba(15, 23, 42, 0.04);
+          --lc-ink: var(--orca-foreground, #14181f);
+          --lc-ink-2: var(--orca-muted-foreground, #616a78);
+          --c-input: #e65100;
+          --c-system: #b77900;
+          --c-inject: #868c96;
+          --c-output: #138ca3;
+          --c-assistant: #c0437f;
+          --c-user: #2b73ea;
+          --c-reasoning: #815be0;
+          --c-spare: #e6e8ec;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--lc-canvas);
+        color: var(--lc-ink);
+        font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
+        font-size: 12.5px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lc-root { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+      .lc-head {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 11px;
+        background: var(--lc-surface);
+        border-bottom: var(--lc-line-fine);
+        flex: none;
+      }
+      .lc-head-title { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 650; margin: 0; white-space: nowrap; }
+      .lc-head-badge {
+        font-size: 10.5px; font-weight: 500; color: var(--lc-ink-2);
+        background: var(--lc-control-track); border-radius: 999px;
+        padding: 1px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%;
+      }
+      .lc-head-meta { font-size: 11px; color: var(--lc-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lc-head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+      .lc-iconbtn {
+        appearance: none; border: var(--lc-line-fine); background: var(--lc-surface-2);
+        color: var(--lc-ink-2); width: 26px; height: 24px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 7px; cursor: pointer;
+        transition: color var(--ds-dur) var(--ds-ease), background-color var(--ds-dur) var(--ds-ease);
+      }
+      .lc-iconbtn:hover { color: var(--lc-ink); background: var(--lc-control-track); }
+      .lc-iconbtn:focus-visible { outline: 2px solid var(--lc-brand); outline-offset: 2px; }
+      .lc-iconbtn:disabled { opacity: 0.45; cursor: default; }
+      .lc-iconbtn svg { width: 13px; height: 13px; }
+
+      .lc-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--lc-gap) 11px 16px; }
+      #notice:not(:empty) { margin: 28px 12px; text-align: center; color: var(--lc-ink-2); font-size: 13px; }
+
+      .lc-card {
+        background: var(--lc-surface);
+        border: var(--lc-line-fine);
+        border-radius: var(--lc-radius);
+        box-shadow: var(--lc-shadow-card);
+        padding: 12px 13px;
+        min-width: 0;
+        container: lc-card / inline-size;
+      }
+      .lc-card-title {
+        display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+        font-size: 13px; font-weight: 650; margin-bottom: 10px;
+      }
+      .lc-card-title .ico {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 16px; height: 16px; color: var(--lc-ink-2);
+      }
+      .lc-card-title .ico svg { width: 14px; height: 14px; }
+      .lc-card-title small, .lc-card-meta {
+        margin-left: auto; font-size: 11px; font-weight: 500; color: var(--lc-ink-2);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;
+      }
+      .lc-pill-tag {
+        font-size: 10.5px; font-weight: 500; color: var(--lc-ink-2);
+        border: var(--lc-line-fine); background: var(--lc-surface-2);
+        border-radius: 5px; padding: 1px 6px; line-height: 1.4;
+      }
+      .caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; font-size: 11px; color: var(--lc-ink-2); }
+
+      /* Dashboard grid */
+      #journal:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--lc-gap);
+      }
+      @media (min-width: 720px) {
+        #journal:not([hidden]) {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: stretch;
+        }
+        #statsCard { grid-column: 1 / -1; }
+        #tokenCard { grid-column: 1; display: flex; flex-direction: column; }
+        #durationCard { grid-column: 2; display: flex; flex-direction: column; }
+        #leftCol { grid-column: 1; display: flex; flex-direction: column; gap: var(--lc-gap); align-self: start; }
+        #browserCard { grid-column: 2; align-self: start; }
+      }
+      @media (max-width: 719px) {
+        #leftCol { display: grid; gap: var(--lc-gap); }
+      }
+
+      /* Row 1: Stats card */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(190px, 1.8fr);
+        gap: 7px;
+      }
+      .kpi-tile {
+        background: var(--lc-subpanel-bg);
+        border: var(--lc-line-fine);
+        border-radius: 8px;
+        padding: 7px 10px;
+        min-width: 0;
+      }
+      .kpi-num { font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
+      .kpi-label { font-size: 11px; color: var(--lc-ink-2); margin-top: 2px; }
+      .kpi-tile.c-blue .kpi-num { color: var(--c-user); }
+      .kpi-tile.c-teal .kpi-num { color: var(--c-output); }
+      .kpi-tile.c-purple .kpi-num { color: var(--c-reasoning); }
+      .kpi-tile.c-green .kpi-num { color: var(--green); }
+      .kpi-events { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; font-weight: 600; margin-top: 4px; }
+      .kpi-events span { white-space: nowrap; }
+      .kpi-events .ev-g { color: var(--green); }
+      .kpi-events .ev-o { color: var(--c-input); }
+      .kpi-events .ev-p { color: var(--c-reasoning); }
+
+      .stats-subgrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px 16px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: var(--lc-line-fine);
+      }
+      @container lc-card (width < 580px) {
+        .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .kpi-tile:last-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+        .kpi-events { margin-top: 0; }
+      }
+      @container lc-card (width < 376px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @container lc-card (min-width: 580px) {
+        .stats-subgrid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+      }
+      .stat-block-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--lc-ink-2); margin-bottom: 5px; }
+      .stat-block-head b { color: var(--lc-ink); font-size: 12px; }
+      .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+      .lc-chip {
+        display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+        font-size: 11.5px; background: var(--lc-subpanel-bg);
+        border: var(--lc-line-fine); border-radius: 5px;
+        padding: 2px 7px; color: var(--lc-ink);
+      }
+      .lc-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lc-chip b { font-weight: 650; }
+      .lc-chip small { color: var(--lc-ink-2); font-size: 11px; }
+      .swatch { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--tone); display: inline-block; }
+
+      /* Donut cards (Token & Duration) */
+      .ringBody { display: flex; align-items: center; gap: 16px; flex: 1 0 auto; min-height: 92px; }
+      .ring { flex: none; position: relative; width: 88px; height: 88px; display: grid; place-content: center; text-align: center; }
+      .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+      .ring b { font-size: 13px; font-weight: 700; line-height: 1.15; }
+      .ring small { font-size: 10px; color: var(--lc-ink-2); margin-top: 1px; }
+      .lc-donut-seg {
+        fill: none; stroke-width: 4.2; pointer-events: visibleStroke;
+        transition: opacity var(--ds-dur) var(--ds-ease), stroke-width var(--ds-dur) var(--ds-ease);
+        animation: lc-donut-in 0.25s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--lc-i, 0) * 20ms) backwards;
+      }
+      .lc-donut-seg:hover { stroke-width: 5.2; }
+      @keyframes lc-donut-in { from { stroke-dasharray: 0 100; } }
+
+      .keyList {
+        display: grid; flex: 1; min-width: 0;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+        gap: 6px 18px;
+      }
+      .lc-sl-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 11.5px; }
+      #tokenCard .lc-sl-row { grid-template-columns: 8px minmax(0, 1fr) auto 46px; }
+      #durationCard .keyList { row-gap: 12px; }
+      .lc-sl-row .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+      .lc-sl-row .sub { color: var(--lc-ink-2); text-align: right; }
+      .lc-sl-row b { font-weight: 650; text-align: right; white-space: nowrap; }
+
+      .lc-tstrip-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 12px; background: var(--lc-control-track); gap: 1px; }
+      .lc-tstrip-seg { height: 100%; background: var(--tone); min-width: 2px; transition: filter var(--ds-dur) var(--ds-ease); }
+      .lc-tstrip-seg:hover { filter: brightness(1.15); }
+      .tick-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--lc-ink-2); margin-top: 4px; }
+
+      /* Current Context Card (combining Image #1 + dsh-context) */
+      .readingLine { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; margin-bottom: 8px; }
+      .readingLine strong { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+      .readingLine small { font-size: 12px; color: var(--lc-ink-2); }
+      .readingLine .pct-right { margin-left: auto; display: flex; align-items: baseline; gap: 5px; }
+
+      .lc-stacked { display: flex; height: 13px; border-radius: 4px; overflow: hidden; background: var(--lc-control-track); gap: 1px; }
+      .lc-stacked-seg {
+        height: 100%; transform-origin: 0 50%;
+        animation: lc-stacked-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--lc-i, 0) * 35ms) backwards;
+        transition: filter var(--ds-dur) var(--ds-ease);
+      }
+      .lc-stacked-seg:hover { filter: brightness(1.12); }
+      .lc-stacked-seg.spare {
+        background-color: transparent !important;
+        background-image: repeating-linear-gradient(
+          -45deg,
+          var(--c-spare) 0 4px,
+          transparent 4px 8px
+        );
+      }
+      @keyframes lc-stacked-in { from { transform: scaleX(0); } }
+      @media (prefers-reduced-motion: reduce) {
+        .lc-donut-seg, .lc-stacked-seg { animation: none; }
+      }
+
+      /* Image #1 clean occupancy legend list */
+      .occ-list { display: grid; gap: 2px; margin-top: 10px; }
+      .occ-row {
+        display: grid;
+        grid-template-columns: 10px minmax(0, 1fr) auto 46px;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        padding: 3px 4px;
+        border-radius: 5px;
+      }
+      .occ-row:hover { background: var(--lc-subpanel-bg); }
+      .occ-row .swatch { width: 9px; height: 9px; border-radius: 2.5px; }
+      .occ-row .occ-name { color: var(--lc-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .occ-row .occ-tok { color: var(--lc-ink-2); font-size: 11.5px; text-align: right; }
+      .occ-row .occ-pct { color: var(--lc-ink); font-weight: 600; text-align: right; }
+      .occ-row.is-spare .occ-pct { color: var(--lc-ink-2); font-weight: 500; }
+
+      /* Granularity toggle */
+      .lc-gran {
+        margin-left: auto; display: inline-flex; gap: 2px;
+        background: var(--lc-control-track); border: var(--lc-line-fine);
+        border-radius: 7px; padding: 2px;
+      }
+      .lc-gran-btn {
+        border: 0; background: transparent; color: var(--lc-ink-2);
+        font-size: 11px; line-height: 1.2; padding: 3px 9px; border-radius: 5px;
+        cursor: pointer; font-family: inherit; white-space: nowrap;
+        transition: background-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease);
+      }
+      .lc-gran-btn:hover { color: var(--lc-ink); }
+      .lc-gran-on, .lc-gran-on:hover { background: var(--c-input); color: #fff; font-weight: 600; }
+      .lc-gran-btn:disabled { opacity: 0.4; cursor: default; }
+
+      /* Timeline chart with overlaid duration line */
+      .plot-wrap { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 6px; margin-top: 10px; align-items: stretch; }
+      .plot-wrap.no-right { grid-template-columns: 36px minmax(0, 1fr); }
+      .axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--lc-ink-2); padding: 2px 0; }
+      .axis.left { text-align: right; }
+      .axis.right { text-align: left; }
+      .lc-chart-stage { position: relative; height: 146px; overflow-x: auto; scrollbar-width: thin; }
+      .trend {
+        position: relative; display: flex; align-items: flex-end; gap: 3px;
+        min-width: 100%; height: 100%; padding: 0 2px;
+        border-bottom: var(--lc-line-fine);
+        background: repeating-linear-gradient(to top, var(--lc-control-track) 0 1px, transparent 1px 25%);
+      }
+      .lc-turn {
+        position: relative; flex: 1 0 12px; max-width: 34px; height: 100%;
+        outline-offset: -1px; border-radius: 3px 3px 0 0;
+      }
+      .lc-turn:hover, .lc-turn:focus-visible { background: var(--lc-subpanel-bg); }
+      .lc-bar-stack i { position: absolute; inset-inline: 1px; border-radius: 2px 2px 0 0; transform-origin: bottom; }
+      .dur-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+      .lc-timeline-flag { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--lc-ink-2); margin-top: 6px; }
+      .timeline-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; font-size: 11px; color: var(--lc-ink-2); margin-bottom: 2px; }
+      .timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .line-key { width: 12px; height: 2px; background: var(--lc-ink); border-radius: 1px; display: inline-block; }
+
+      /* Browser card: clean borderless category bars + tool bars + event column chart */
+      .browser-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 12px; }
+      .browser-head b { font-weight: 650; }
+      .browser-head small { color: var(--lc-ink-2); font-size: 11.5px; }
+      .cat-bars { display: grid; gap: 2px; margin-top: 10px; }
+      .cat-bar-row {
+        display: grid; grid-template-columns: 10px 4.5em minmax(0, 1fr) 58px 46px;
+        align-items: center; gap: 8px;
+        padding: 3px 4px;
+      }
+      .cat-bar-row:hover .cat-bar-track { background: var(--lc-border); }
+      .cat-bar-row .cname { font-size: 12px; font-weight: 500; color: var(--lc-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cat-bar-track { height: 7px; border-radius: 999px; background: var(--lc-control-track); overflow: hidden; }
+      .cat-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--tone); min-width: 2px; }
+      .cat-bar-row .ctok { font-size: 11.5px; color: var(--lc-ink-2); text-align: right; }
+      .cat-bar-row .cpct { font-size: 11.5px; font-weight: 650; text-align: right; }
+
+      .section-divider { border: 0; border-top: var(--lc-line-fine); margin: 13px 0 11px; }
+      .chart-legend { display: flex; align-items: center; gap: 5px 12px; flex-wrap: wrap; color: var(--lc-ink-2); font-size: 11px; margin-bottom: 6px; }
+      .chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+      .chart-body { max-height: 220px; overflow-y: auto; scrollbar-width: thin; padding-right: 6px; }
+      .chart-row {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 1.25fr) 54px;
+        align-items: center; gap: 8px; padding: 6px 2px; border-bottom: var(--lc-line-fine);
+      }
+      .chart-row:last-child { border-bottom: 0; }
+      .event-label { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 12px; font-weight: 500; }
+      .event-label .tname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .event-label small { flex: none; font-weight: 400; color: var(--lc-ink-2); font-size: 11px; }
+      .chart-track { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: var(--lc-control-track); }
+      .chart-track i { height: 100%; }
+      .chart-track .input { background: var(--c-input); }
+      .chart-track .output { background: var(--c-output); }
+      .chart-value { text-align: right; font-weight: 600; font-size: 11.5px; }
+
+      .event-canvas {
+        display: flex; align-items: flex-end; gap: 2px; height: 104px; margin-top: 6px; padding-top: 4px;
+        overflow-x: auto; border-bottom: var(--lc-line-fine); scrollbar-width: thin;
+        background: repeating-linear-gradient(to top, transparent 0 25px, var(--lc-control-track) 25px 26px);
+      }
+      .event-column { flex: 1 0 3px; max-width: 12px; min-height: 2px; height: var(--h); border-radius: 2px 2px 0 0; background: var(--bar); }
+      .event-column:hover { filter: brightness(1.18); }
+      .event-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--lc-ink-2); font-size: 10px; }
+
+      @container lc-card (width < 286px) {
+        .ringBody { flex-direction: column; align-items: stretch; }
+        .ring { align-self: center; }
+        .cat-bar-row { grid-template-columns: 8px 4em minmax(0, 1fr) 54px 42px; gap: 5px; }
+        .chart-row { grid-template-columns: minmax(0, 1fr) minmax(48px, 0.8fr) 54px; gap: 5px; }
+      }
+
+      #chartTip {
+        position: fixed; z-index: 100; pointer-events: none; max-width: min(290px, calc(100vw - 12px));
+        white-space: pre-line; font-size: 11.5px; line-height: 1.55; color: #fff;
+        background: rgba(24, 27, 34, 0.96); padding: 8px 11px; border-radius: 7px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      [data-tip] { cursor: default; }
+      @media (prefers-reduced-motion: no-preference) {
+        .lc-bar-stack i { animation: rise 0.28s ease-out backwards; }
+        @keyframes rise { from { transform: scaleY(0.05); } }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="lc-root">
+      <header class="lc-head">
+        <h1 class="lc-head-title">上下文仪表盘</h1>
+        <span class="lc-head-badge" id="activeTitle" hidden></span>
+        <span class="lc-head-meta" id="headMeta"></span>
+        <div class="lc-head-actions">
+          <button class="lc-iconbtn" id="refreshBtn" type="button" aria-label="刷新上下文" title="刷新">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="lc-scroll" id="scrollEl">
+        <div id="notice" role="status">正在识别当前会话…</div>
+        <main id="journal" hidden>
+          <section class="lc-card" id="statsCard"></section>
+          <section class="lc-card" id="tokenCard"></section>
+          <section class="lc-card" id="durationCard"></section>
+          <div id="leftCol">
+            <section class="lc-card" id="detail"></section>
+            <section class="lc-card" id="chart"></section>
+          </div>
+          <section class="lc-card" id="browserCard"></section>
+        </main>
+      </div>
+    </div>
+    <div id="chartTip" role="tooltip" hidden></div>
+    <script>
+      'use strict';
+      const el = id => document.getElementById(id);
+      const tip = el('chartTip');
+      function hideTip() { tip.hidden = true; }
+      function showTip(event) {
+        const target = event.target.closest?.('[data-tip]');
+        if (!target) return hideTip();
+        const box = target.getBoundingClientRect();
+        const x = event.clientX ?? box.left + box.width / 2;
+        const y = event.clientY ?? box.top;
+        tip.textContent = target.dataset.tip;
+        tip.hidden = false;
+        tip.style.left = Math.max(6, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+        tip.style.top = Math.max(6, y + tip.offsetHeight + 22 > innerHeight ? y - tip.offsetHeight - 14 : y + 16) + 'px';
+      }
+      document.addEventListener('pointermove', showTip);
+      document.addEventListener('focusin', showTip);
+      document.addEventListener('focusout', hideTip);
+      document.addEventListener('scroll', hideTip, true);
+      document.addEventListener('pointerleave', hideTip);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+
+      const fmt = v => {
+        if (v === null || v === undefined || Number.isNaN(v)) return '—';
+        const sign = v < 0 ? '-' : '';
+        const abs = Math.abs(v);
+        if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1) + 'B';
+        if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1) + 'M';
+        if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'k';
+        return sign + String(Math.round(abs));
+      };
+      const fmtDur = ms => {
+        if (ms == null || !Number.isFinite(ms) || ms < 0) return '—';
+        if (ms < 1000) return Math.round(ms) + 'ms';
+        const s = ms / 1000;
+        if (s < 60) return s.toFixed(1) + 's';
+        const m = Math.floor(s / 60);
+        if (m < 60) return m + 'm' + Math.round(s % 60) + 's';
+        const h = Math.floor(m / 60);
+        return h + 'h' + (m % 60) + 'm';
+      };
+      const pct = (part, total) => {
+        if (!Number.isFinite(part) || !Number.isFinite(total) || total <= 0) return '—';
+        if (part <= 0) return '0.0%';
+        const val = (part / total) * 100;
+        return val < 0.1 ? '<0.1%' : val.toFixed(1) + '%';
+      };
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+      const exact = n => n == null ? '—' : n.toLocaleString('zh-CN');
+      const stamp = at => at ? new Date(at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '时间未知';
+      const signed = n => (n > 0 ? '+' : '') + exact(n);
+      const dot = color => '<i class="swatch" style="--tone:' + color + '"></i>';
+      const latest = chat => chat.readings.at(-1);
+
+      // Category display mapping (aligned with Image #1)
+      const categories = {
+        input:     ['工具参数', 'var(--c-input)',     '工具调用入参'],
+        system:    ['系统提示', 'var(--c-system)',    '系统指令与规则'],
+        output:    ['工具结果', 'var(--c-output)',    '工具执行返回'],
+        assistant: ['执行过程', 'var(--c-assistant)', '助手回复正文'],
+        user:      ['对话正文', 'var(--c-user)',      '用户提问消息'],
+        reasoning: ['推理过程', 'var(--c-reasoning)', '模型思考记录']
+      };
+      const categoryOrder = ['input', 'system', 'output', 'assistant', 'user', 'reasoning'];
+      const toolColors = ['var(--c-output)', 'var(--c-input)', 'var(--c-user)', 'var(--c-reasoning)', 'var(--c-assistant)', 'var(--c-system)', 'var(--green)', 'var(--c-inject)'];
+
+      let incremental = false;
+      let current = null;
+      let pending = false;
+      let revision = 0;
+
+      function computeBreakdown(breakdown) {
+        const entries = (breakdown.entries || []).map(e => ({ ...e, tokens: Math.ceil(e.size / 4) + 4 }));
+        const groups = categoryOrder.map(kind => {
+          const [name, color, desc] = categories[kind];
+          const items = entries.filter(e => e.kind === kind);
+          const total = items.reduce((n, e) => n + e.tokens, 0);
+          return { kind, name, color, desc, items, count: items.length, total };
+        }).filter(g => g.total > 0).sort((a, b) => b.total - a.total);
+        const sum = groups.reduce((n, g) => n + g.total, 0);
+        const toolTotal = groups.filter(g => g.kind === 'input' || g.kind === 'output').reduce((n, g) => n + g.total, 0);
+        const scope = breakdown.boundary === 'compact' ? '最近压缩后' : breakdown.boundary === 'clear' ? '最近清空后' : '会话可见记录';
+        return { entries, groups, sum, toolTotal, scope };
+      }
+
+      function rankTools(entries) {
+        const map = new Map();
+        for (const e of entries) {
+          if (e.kind !== 'input' && e.kind !== 'output') continue;
+          if (!Number.isInteger(e.call) || !e.tool) continue;
+          let g = map.get(e.tool);
+          if (!g) { g = { name: e.tool, input: 0, output: 0, total: 0, calls: new Set() }; map.set(e.tool, g); }
+          g.calls.add(e.call);
+          g[e.kind] += e.tokens;
+          g.total += e.tokens;
+        }
+        return [...map.values()].sort((a, b) => b.total - a.total);
+      }
+
+      function renderStats(chat, data, parsed) {
+        const s = data.stats || { compactions: 0, clears: 0, subagents: 0, userMessages: 0, assistantReplies: 0, reasoningSteps: 0, toolCalls: 0, reads: 0, writes: 0, commands: 0 };
+        const tools = rankTools(parsed.entries);
+        const topTools = tools.slice(0, 8);
+        const extraTools = Math.max(0, tools.length - topTools.length);
+        const toolChips = topTools.length
+          ? topTools.map((t, i) => `<span class="lc-chip" data-tip="${esc(t.name)} · ${t.calls.size} 次 · ≈${exact(t.total)} tokens">${dot(toolColors[i % toolColors.length])}<span>${esc(t.name)}</span><b>${t.calls.size}</b></span>`).join('') +
+            (extraTools ? `<span class="lc-chip"><small>其他 +${extraTools}</small></span>` : '')
+          : '<span class="lc-chip"><small>暂无工具调用</small></span>';
+        const pt = latest(chat);
+        const modelLabel = chat.model ? esc(chat.agent + ' · ' + chat.model) : esc(chat.agent);
+
+        el('statsCard').innerHTML = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+            上下文统计
+            <small>${modelLabel}</small>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-tile"><div class="kpi-num">${exact(chat.turns)}</div><div class="kpi-label">轮次</div></div>
+            <div class="kpi-tile c-blue"><div class="kpi-num">${exact(s.toolCalls + s.assistantReplies)}</div><div class="kpi-label">步骤</div></div>
+            <div class="kpi-tile c-purple"><div class="kpi-num">${exact(s.toolCalls)}</div><div class="kpi-label">工具调用</div></div>
+            <div class="kpi-tile c-green"><div class="kpi-num">${exact(s.assistantReplies)}</div><div class="kpi-label">模型回复</div></div>
+            <div class="kpi-tile">
+              <div class="kpi-label" style="margin-top:0">上下文事件</div>
+              <div class="kpi-events">
+                <span class="ev-g">压缩 ${s.compactions}</span>
+                <span class="ev-o">清空 ${s.clears}</span>
+                <span class="ev-p">子Agent ${s.subagents}</span>
+              </div>
+            </div>
+          </div>
+          <div class="stats-subgrid">
+            <div>
+              <div class="stat-block-head"><span>输入输出 / 命令</span><b>${exact(s.userMessages + s.reads + s.writes + s.commands)}</b></div>
+              <div class="chip-row">
+                <span class="lc-chip">${dot('var(--green)')}用户 <b>${s.userMessages}</b></span>
+                <span class="lc-chip">${dot('var(--c-output)')}读取 <b>${s.reads}</b></span>
+                <span class="lc-chip">${dot('var(--c-input)')}写入 <b>${s.writes}</b></span>
+                <span class="lc-chip">${dot('var(--c-user)')}命令 <b>${s.commands}</b></span>
+              </div>
+            </div>
+            <div>
+              <div class="stat-block-head"><span>当前 Agent / 用量</span><b>${pt ? fmt(pt.used) + ' / ' + (pt.capacity ? fmt(pt.capacity) : '—') : '—'}</b></div>
+              <div class="chip-row">${toolChips}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function donutSvg(parts, total) {
+        let offset = 0;
+        return parts.map(([name, n, color], i) => {
+          const size = total > 0 ? (n / total) * 100 : 0;
+          const gap = Math.min(0.45, size / 5);
+          const arc = `<circle class="lc-donut-seg" cx="22" cy="22" r="19" pathLength="100"
+            style="--lc-i:${i}" stroke="${color}" stroke-dashoffset="${-offset}"
+            stroke-dasharray="${Math.max(0, size - gap)} 100"
+            data-tip="${esc(name + ' · ≈' + exact(n) + ' tokens · ' + pct(n, total))}"></circle>`;
+          offset += size;
+          return arc;
+        }).join('');
+      }
+
+      function renderTokenCard(chat, parsed) {
+        const pt = latest(chat);
+        const cacheBadge = pt && pt.cached != null && pt.used > 0
+          ? '缓存命中 ' + pct(pt.cached, pt.used)
+          : (pt ? (pt.estimated ? '估算口径' : '模型上报') : '暂无上报');
+        if (!parsed.sum) {
+          el('tokenCard').innerHTML = `<div class="lc-card-title">Token 统计<small>${esc(cacheBadge)}</small></div><p class="caption">暂无可统计的可见记录。</p>`;
+          return;
+        }
+        const parts = parsed.groups.map(g => [g.name, g.total, g.color]);
+        const keys = parsed.groups.map(g => `
+          <div class="lc-sl-row" data-tip="${esc(g.name + ' · ' + g.count + ' 项 · ≈' + exact(g.total) + ' tokens · ' + pct(g.total, parsed.sum))}">
+            ${dot(g.color)}
+            <span class="lbl">${esc(g.name)}</span>
+            <span class="sub">≈${fmt(g.total)}</span>
+            <b>${pct(g.total, parsed.sum)}</b>
+          </div>`).join('');
+        const tokStrip = parsed.groups.map(g => `
+          <i class="lc-tstrip-seg" style="flex:${g.total};--tone:${g.color}"
+            data-tip="${esc(g.name + ' · ≈' + exact(g.total) + ' tokens (' + pct(g.total, parsed.sum) + ')')}"></i>`).join('');
+        el('tokenCard').innerHTML = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></span>
+            Token 统计
+            <small>${esc(cacheBadge)}</small>
+          </div>
+          <div class="ringBody lc-donut">
+            <div class="ring">
+              <svg viewBox="0 0 44 44" aria-hidden="true">${donutSvg(parts, parsed.sum)}</svg>
+              <b>${fmt(parsed.sum)}</b>
+              <small>估算总量</small>
+            </div>
+            <div class="keyList">${keys}</div>
+          </div>
+          <div class="lc-tstrip-bar">${tokStrip}</div>
+          <div class="tick-row"><span>${parsed.groups.length} 类可见内容</span><span>估算合计 ≈${fmt(parsed.sum)}</span></div>
+        `;
+      }
+
+      function renderDurationCard(chat) {
+        const timed = chat.readings
+          .map((p, i) => ({ idx: i + 1, at: p.at, ms: p.durationMs, state: p.turnState }))
+          .filter(t => t.ms != null && t.ms > 0);
+        const totalMs = timed.reduce((s, t) => s + t.ms, 0);
+        const avgMs = timed.length ? totalMs / timed.length : null;
+        const maxMs = timed.length ? Math.max(...timed.map(t => t.ms)) : null;
+        const lastMs = timed.length ? timed.at(-1).ms : null;
+
+        if (!timed.length) {
+          el('durationCard').innerHTML = `
+            <div class="lc-card-title">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              耗时统计
+              <small>暂无轮次耗时</small>
+            </div>
+            <div class="ringBody lc-donut">
+              <div class="ring">
+                <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="var(--lc-control-track)" stroke-width="4.2"/></svg>
+                <b>—</b><small>活跃时长</small>
+              </div>
+              <div class="keyList">
+                <span>等待本轮结束后记录耗时</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const segPalette = ['var(--c-dur-wait)', 'var(--c-dur-tool)', 'var(--c-dur-reply)', 'var(--c-dur-think)'];
+        const summaryParts = [
+          ['总耗时', totalMs, 'var(--c-dur-wait)'],
+          ['平均耗时', Math.round(avgMs), 'var(--c-dur-tool)'],
+          ['最长单轮', maxMs, 'var(--c-dur-reply)'],
+          ['最近单轮', lastMs, 'var(--c-dur-think)']
+        ];
+        const ringParts = timed.slice(-12).map((t, i) => ['第 ' + t.idx + ' 轮', t.ms, segPalette[i % segPalette.length]]);
+        const keys = summaryParts.map(([label, ms, color]) => `
+          <div class="lc-sl-row">
+            ${dot(color)}
+            <span class="lbl">${label}</span>
+            <b>${fmtDur(ms)}</b>
+          </div>`).join('');
+        const strip = timed.map((t, i) => `
+          <i class="lc-tstrip-seg" style="flex:${t.ms};--tone:${segPalette[i % segPalette.length]}"
+            data-tip="${esc('第 ' + t.idx + ' 轮 · ' + fmtDur(t.ms) + ' (' + pct(t.ms, totalMs) + ')')}"></i>`).join('');
+
+        el('durationCard').innerHTML = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            耗时统计
+            <small>${timed.length} 轮有记录</small>
+          </div>
+          <div class="ringBody lc-donut">
+            <div class="ring">
+              <svg viewBox="0 0 44 44" aria-hidden="true">${donutSvg(ringParts, ringParts.reduce((s, [, v]) => s + v, 0))}</svg>
+              <b>${fmtDur(totalMs)}</b>
+              <small>活跃时长</small>
+            </div>
+            <div class="keyList">${keys}</div>
+          </div>
+          <div class="lc-tstrip-bar">${strip}</div>
+          <div class="tick-row"><span>0</span><span>${fmtDur(totalMs / 2)}</span><span>${fmtDur(totalMs)}</span></div>
+        `;
+      }
+
+      function renderCurrentCard(chat, parsed) {
+        const pt = latest(chat);
+        if (!pt) {
+          el('detail').innerHTML = `<div class="lc-card-title">当前上下文</div><p class="caption">尚无用量上报</p>`;
+          return;
+        }
+        const { used, capacity, estimated } = pt;
+        const base = Math.max(1, capacity || 0, used);
+        const spare = capacity ? Math.max(0, capacity - used) : 0;
+        const prev = chat.readings.at(-2)?.used;
+        const delta = prev == null ? null : used - prev;
+
+        // Allocate the actual used window proportionally across visible categories (Image #1!)
+        const segItems = parsed.sum > 0
+          ? parsed.groups.map(g => ({
+              name: g.name,
+              color: g.color,
+              tokens: Math.round((g.total / parsed.sum) * used),
+              isSpare: false
+            }))
+          : [{ name: '已用上下文', color: 'var(--c-user)', tokens: used, isSpare: false }];
+
+        const barSegs = [...segItems];
+        if (spare > 0) barSegs.push({ name: '剩余空间', color: 'var(--c-spare)', tokens: spare, isSpare: true });
+
+        const strip = barSegs.map((item, i) => `
+          <div class="lc-stacked-seg ${item.isSpare ? 'spare' : ''}"
+            style="--lc-i:${i};width:${(100 * item.tokens) / base}%;background-color:${item.isSpare ? 'transparent' : item.color}"
+            data-tip="${esc(item.name + ' · ≈' + exact(item.tokens) + ' tokens · ' + pct(item.tokens, capacity || used))}"></div>`).join('');
+
+        const occRows = barSegs.map(item => `
+          <div class="occ-row ${item.isSpare ? 'is-spare' : ''}" data-tip="${esc(item.name + ' · 约 ' + exact(item.tokens) + ' tokens')}">
+            ${dot(item.color)}
+            <span class="occ-name">${esc(item.name)}</span>
+            <span class="occ-tok">${fmt(item.tokens)}</span>
+            <span class="occ-pct">${pct(item.tokens, capacity || used)}</span>
+          </div>`).join('');
+
+        el('detail').innerHTML = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>
+            当前上下文
+            <small>${esc(chat.agent)}${chat.model ? ' · ' + esc(chat.model) : ''} · ${estimated ? '估算' : '上报'}</small>
+          </div>
+          <div class="readingLine lc-overview-num">
+            <strong title="${exact(used)}">${fmt(used)}</strong>
+            <small title="${exact(capacity)}">/ ${capacity ? fmt(capacity) : '未知'} tokens</small>
+            <span class="pct-right"><strong>${pct(used, capacity)}</strong><small>已用</small></span>
+          </div>
+          <div class="lc-stacked">${strip}</div>
+          <div class="occ-list">${occRows}</div>
+          <div class="caption">
+            <span>${stamp(pt.at)}</span>
+            <span>${delta == null ? '首次记录' : '较前次 ' + signed(delta) + ' tokens'}</span>
+          </div>
+        `;
+      }
+
+      function renderTimelineCard(chat) {
+        const points = chat.readings;
+        if (!points.length) {
+          el('chart').innerHTML = `<div class="lc-card-title">上下文时间线</div><p class="caption">暂无时间线数据。</p>`;
+          return;
+        }
+        if (points.length < 2) incremental = false;
+        const changes = points.map((p, i) => i ? p.used - points[i - 1].used : 0);
+        const scale = Math.max(1, ...(incremental ? changes.map(Math.abs) : points.map(p => p.used)));
+        const durPoints = points.map(p => p.durationMs || 0);
+        const hasDur = durPoints.some(d => d > 0);
+        const maxDur = hasDur ? Math.max(...durPoints, 1) : 1;
+
+        const leftLabels = [1, 0.75, 0.5, 0.25, 0].map(v => `<span>${fmt(scale * (incremental ? 2 * v - 1 : v))}</span>`).join('');
+        const rightLabels = hasDur ? [1, 0.75, 0.5, 0.25, 0].map(v => `<span>${fmtDur(maxDur * v)}</span>`).join('') : '';
+
+        const bars = points.map((p, i) => {
+          if (incremental && !i) return '';
+          const delta = changes[i];
+          const label = stamp(p.at) + ' · ' + (p.estimated ? '约 ' : '') + exact(p.used) + ' tokens' +
+            (p.capacity ? ' · ' + pct(p.used, p.capacity) : '') +
+            (i ? ' · 变化 ' + signed(delta) : '') +
+            (p.durationMs ? ' · 耗时 ' + fmtDur(p.durationMs) : '');
+          const seg = (val, bottom, color) => val ? `<i style="height:${(val / scale) * (incremental ? 50 : 100)}%;bottom:${bottom}%;background:${color}"></i>` : '';
+          const gain = Math.max(0, delta);
+          const shape = incremental
+            ? seg(Math.abs(delta), delta < 0 ? 50 + (delta / scale) * 50 : 50, delta < 0 ? 'var(--c-assistant)' : 'var(--c-output)')
+            : seg(p.used - gain, 0, 'var(--c-user)') + seg(gain, ((p.used - gain) / scale) * 100, 'var(--c-output)');
+          return `<div class="lc-bar-stack lc-turn" tabindex="0" role="img" data-tip="${esc(label)}" aria-label="${esc(label)}">${shape}</div>`;
+        }).join('');
+
+        let overlay = '';
+        if (hasDur && points.length > 1) {
+          const rendered = incremental ? points.slice(1) : points;
+          const coords = rendered.map((p, i) => {
+            const x = ((i + 0.5) / rendered.length) * 100;
+            const y = 96 - ((p.durationMs || 0) / maxDur) * 86;
+            return `${x.toFixed(2)},${y.toFixed(2)}`;
+          }).join(' ');
+          overlay = `<svg class="dur-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline fill="none" stroke="var(--lc-ink)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.82" points="${coords}" />
+          </svg>`;
+        }
+
+        el('chart').innerHTML = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg></span>
+            上下文时间线
+            <div class="lc-gran">
+              ${['全量', '增量'].map((name, i) => `<button class="lc-gran-btn ${incremental === !!i ? 'lc-gran-on' : ''}" data-mode="${i}" aria-pressed="${incremental === !!i}" ${i && points.length < 2 ? 'disabled' : ''}>${name}</button>`).join('')}
+            </div>
+          </div>
+          <div class="timeline-legend">
+            <span>${dot(incremental ? 'var(--c-assistant)' : 'var(--c-user)')}${incremental ? '减少' : '已有'}</span>
+            <span>${dot('var(--c-output)')}新增</span>
+            ${hasDur ? '<span><i class="line-key"></i>耗时</span>' : ''}
+            <small style="margin-left:auto">最近 ${points.length} 次</small>
+          </div>
+          <div class="plot-wrap ${hasDur ? '' : 'no-right'}">
+            <div class="axis left">${leftLabels}</div>
+            <div class="lc-chart-stage">
+              <div class="trend lc-chart">${bars}${overlay}</div>
+            </div>
+            ${hasDur ? `<div class="axis right">${rightLabels}</div>` : ''}
+          </div>
+          <div class="lc-timeline-flag"><span>${stamp(points[0].at)}</span><span>${stamp(points.at(-1).at)}</span></div>
+        `;
+        const stage = el('chart').querySelector('.lc-chart-stage');
+        if (stage) stage.scrollLeft = stage.scrollWidth;
+      }
+
+      function renderBrowserCard(chat, data, parsed) {
+        const root = el('browserCard');
+        const prevScroll = root.querySelector('.event-canvas')?.scrollLeft || 0;
+        const pt = latest(chat);
+        const title = `
+          <div class="lc-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></span>
+            上下文构成浏览器
+            <span class="lc-pill-tag">DNA 模式</span>
+            <small>${esc(parsed.scope)}</small>
+          </div>`;
+        if (!parsed.sum) {
+          root.innerHTML = title + `<p class="caption">${esc(data.warning || parsed.scope + '暂无可统计的消息或工具调用。')}</p>`;
+          return;
+        }
+
+        // Top DNA stacked strip
+        const dnaStrip = parsed.groups.map((g, i) => `
+          <div class="lc-stacked-seg" style="--lc-i:${i};width:${(100 * g.total) / parsed.sum}%;background:${g.color}"
+            data-tip="${esc(g.name + ' · ≈' + exact(g.total) + ' tokens · ' + pct(g.total, parsed.sum))}"></div>`).join('');
+
+        // Horizontal category bars (visual chart replacement for browser groups)
+        const maxCat = Math.max(...parsed.groups.map(g => g.total), 1);
+        const catBars = parsed.groups.map(g => `
+          <div class="cat-bar-row" style="--tone:${g.color}" data-tip="${esc(g.name + ' · ' + g.desc + '\n' + g.count + ' 项 · ≈' + exact(g.total) + ' tokens · ' + pct(g.total, parsed.sum))}">
+            ${dot(g.color)}
+            <span class="cname">${esc(g.name)}</span>
+            <span class="cat-bar-track"><span class="cat-bar-fill" style="width:${(100 * g.total) / maxCat}%"></span></span>
+            <span class="ctok">≈${fmt(g.total)}</span>
+            <span class="cpct">${pct(g.total, parsed.sum)}</span>
+          </div>`).join('');
+
+        // Tool horizontal stacked bar chart
+        const tools = rankTools(parsed.entries);
+        const toolHtml = tools.length ? (() => {
+          const maxTool = Math.max(tools[0].total, 1);
+          const rows = tools.map(t => `
+            <div class="chart-row" data-tip="${esc(t.name + ' · ≈' + exact(t.total) + ' tokens\n参数 ≈' + exact(t.input) + ' · 返回 ≈' + exact(t.output) + '\n占工具总量 ' + pct(t.total, parsed.toolTotal))}">
+              <span class="event-label"><span class="tname">${esc(t.name)}</span><small>${t.calls.size} 次</small></span>
+              <span class="chart-track" aria-hidden="true">
+                <i class="input" style="width:${(100 * t.input) / maxTool}%"></i>
+                <i class="output" style="width:${(100 * t.output) / maxTool}%"></i>
+              </span>
+              <span class="chart-value">≈${fmt(t.total)}</span>
+            </div>`).join('');
+          return `
+            <hr class="section-divider" />
+            <div class="lc-card-title" style="margin-bottom:6px">工具占用排行<small>≈${fmt(parsed.toolTotal)} tokens</small></div>
+            <div class="chart-legend"><span>${dot('var(--c-input)')}参数</span><span>${dot('var(--c-output)')}返回</span></div>
+            <div class="chart-body">${rows}</div>`;
+        })() : '';
+
+        // Event time-ordered column chart
+        const ordered = [...parsed.entries].sort((a, b) => a.at - b.at || (a.call ?? 0) - (b.call ?? 0));
+        const peak = Math.max(...ordered.map(e => e.tokens), 1);
+        const cols = ordered.map(e => {
+          const [cname, ccolor] = categories[e.kind];
+          const src = e.tool ? `\n${e.tool} #${e.call}` : '';
+          return `<i class="event-column" style="--h:${(100 * e.tokens) / peak}%;--bar:${ccolor}"
+            data-tip="${esc(cname + '\n' + stamp(e.at) + ' · ' + exact(e.size) + (e.bytes ? ' 字节' : ' 字符') + '\n≈' + exact(e.tokens) + ' tokens · ' + pct(e.tokens, parsed.sum) + src)}"></i>`;
+        }).join('');
+        const evLegend = [...new Set(ordered.map(e => e.kind))].map(k => `<span>${dot(categories[k][1])}${categories[k][0]}</span>`).join('');
+
+        root.innerHTML = title + `
+          <div class="browser-head">
+            <b>当前 · 可见记录构成</b>
+            <small>估算合计 ≈${fmt(parsed.sum)}${pt ? ' · 实际 ' + fmt(pt.used) : ''}</small>
+          </div>
+          <div class="lc-stacked" style="height:11px">${dnaStrip}</div>
+          <div class="cat-bars">${catBars}</div>
+          ${toolHtml}
+          <hr class="section-divider" />
+          <div class="lc-card-title" style="margin-bottom:6px">事件明细图<small>峰值 ≈${fmt(peak)} tokens</small></div>
+          <div class="chart-legend">${evLegend}</div>
+          <div class="event-canvas" role="img" aria-label="每个事件的估算占用柱图，按时间排序">${cols}</div>
+          <div class="event-axis"><span>旧</span><span>新 · 共 ${ordered.length} 条</span></div>
+          <p class="caption">按可见记录估算（每 4 字符约 1 token，每条 +4；截断返回按字节计）。</p>
+        `;
+        const canvas = root.querySelector('.event-canvas');
+        if (canvas) canvas.scrollLeft = prevScroll;
+      }
+
+      function clearCurrent(message) {
+        current = null;
+        hideTip();
+        for (const id of ['statsCard', 'tokenCard', 'durationCard', 'detail', 'chart', 'browserCard', 'headMeta']) el(id).textContent = '';
+        el('activeTitle').textContent = '';
+        el('activeTitle').hidden = true;
+        el('journal').hidden = true;
+        el('notice').textContent = message;
+      }
+
+      function renderCurrent(result) {
+        if (!result?.chat || !result?.breakdown) return clearCurrent(result?.warning || '等待活动聊天。');
+        if (current && JSON.stringify(current) === JSON.stringify(result)) return;
+        hideTip();
+        if (current?.chat.id !== result.chat.id) {
+          clearCurrent('');
+          incremental = false;
+          el('scrollEl').scrollTop = 0;
+        }
+        const { chat, breakdown } = result;
+        const parsed = computeBreakdown(breakdown);
+        el('notice').textContent = '';
+        el('journal').hidden = false;
+        const titleText = chat.title || chat.agent + ' · ' + chat.id.slice(-6);
+        el('activeTitle').textContent = titleText;
+        el('activeTitle').hidden = false;
+        el('headMeta').textContent = chat.turns + ' 轮';
+
+        renderStats(chat, breakdown, parsed);
+        renderTokenCard(chat, parsed);
+        renderDurationCard(chat);
+        renderCurrentCard(chat, parsed);
+        renderTimelineCard(chat);
+        renderBrowserCard(chat, breakdown, parsed);
+        current = result;
+      }
+
+      async function refresh(force = false) {
+        if (document.hidden || (pending && !force)) return;
+        const ticket = ++revision;
+        pending = true;
+        el('refreshBtn').disabled = true;
+        try {
+          const result = await window.orca.plugin.request(
+            force ? 'context.refresh-current' : 'context.get-current',
+            undefined,
+            { timeoutMs: 5000 }
+          );
+          if (ticket === revision) renderCurrent(result);
+        } catch {
+          if (ticket === revision) clearCurrent('无法读取当前会话，请刷新重试。');
+        } finally {
+          if (ticket === revision) {
+            pending = false;
+            el('refreshBtn').disabled = false;
+          }
+        }
+      }
+
+      el('chart').addEventListener('click', e => {
+        if (!current || !e.target.matches('[data-mode]')) return;
+        incremental = e.target.dataset.mode === '1';
+        renderTimelineCard(current.chat);
+        el('chart').querySelector('[data-mode="' + Number(incremental) + '"]')?.focus({ preventScroll: true });
+      });
+      el('refreshBtn').addEventListener('click', () => refresh(true));
+      window.orca.plugin.on('context.reload', () => refresh(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          revision++;
+          pending = false;
+          clearCurrent('正在识别当前会话…');
+        } else refresh(true);
+      });
+      refresh();
+      setInterval(refresh, 1500);
+    </script>
+  </body>
+</html>

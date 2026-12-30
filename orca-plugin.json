@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 2,
+  "id": "context-insight",
+  "name": "Orca Context Insight",
+  "version": "0.2.2",
+  "description": "Orca adaptation of DSH Context: session, token, prompt and tool-call insight across local agent sessions.",
+  "author": {
+    "name": "sljdxde",
+    "url": "https://github.com/sljdxde"
+  },
+  "repository": "https://github.com/sljdxde/orca-context-insight",
+  "license": "Apache-2.0",
+  "icon": "docs/context-insight-icon.png",
+  "cover": {
+    "path": "docs/context-insight-cover.png",
+    "alt": "Orca Context Insight cover showing a live context dashboard with token composition, timing and tool usage charts"
+  },
+  "screenshots": [
+    {
+      "path": "docs/context-insight-dashboard.png",
+      "alt": "Orca Context Insight panel showing the active session's context statistics, token mix, duration, timeline and tool usage",
+      "caption": "Live context composition, token mix, turn timing and tool usage",
+      "theme": "light"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "context-insight",
+        "title": "Orca Context Insight",
+        "icon": "blocks",
+        "entry": "panel/index.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "context-insight.refresh",
+        "title": "Orca Context Insight: Refresh"
+      }
+    ]
+  }
+}
