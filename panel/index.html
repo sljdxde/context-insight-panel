@@ -334,11 +334,11 @@
       }
       .lc-turn:hover, .lc-turn:focus-visible { background: var(--lc-subpanel-bg); }
       .lc-bar-stack i { position: absolute; inset-inline: 1px; border-radius: 2px 2px 0 0; transform-origin: bottom; }
-      .dur-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+      .dur-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; vector-effect: non-scaling-stroke; }
       .lc-timeline-flag { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--lc-ink-2); margin-top: 6px; }
       .timeline-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; font-size: 11px; color: var(--lc-ink-2); margin-bottom: 2px; }
       .timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
-      .line-key { width: 12px; height: 2px; background: var(--lc-ink); border-radius: 1px; display: inline-block; }
+      .line-key { width: 12px; height: 2px; background: var(--c-reasoning); border-radius: 1px; display: inline-block; opacity: 0.75; }
 
       /* Browser card: clean borderless category bars + tool bars + event column chart */
       .browser-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 12px; }
@@ -800,7 +800,7 @@
             return `${x.toFixed(2)},${y.toFixed(2)}`;
           }).join(' ');
           overlay = `<svg class="dur-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polyline fill="none" stroke="var(--lc-ink)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.82" points="${coords}" />
+            <polyline fill="none" stroke="var(--c-reasoning)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" opacity="0.75" vector-effect="non-scaling-stroke" points="${coords}" />
           </svg>`;
         }
 
