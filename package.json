@@ -2,9 +2,9 @@
   "private": true,
   "scripts": {
     "types": "orca plugin types .",
-    "typecheck": "npm run types && tsc -p .",
+    "typecheck": "npm run types && node node_modules/typescript/bin/tsc -p .",
     "test": "orca plugin test .",
-    "test:coverage": "c8 --clean --include 'src/*.ts' --exclude 'src/*.test.ts' --reporter=text --check-coverage --lines 100 --functions 100 --branches 100 orca plugin test ."
+    "test:coverage": "node node_modules/c8/bin/c8.js --clean --include 'src/*.ts' --exclude 'src/*.test.ts' --reporter=text --check-coverage --lines 100 --functions 100 --branches 100 orca plugin test ."
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

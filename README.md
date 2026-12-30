@@ -45,7 +45,7 @@ can lag behind the UI.
 ## Develop
 
 ```sh
-npm ci
+npm ci --no-bin-links
 npm run typecheck
 npm run test:coverage
 orca plugin test .
@@ -56,6 +56,8 @@ orca plugin dev watch .    # loads this folder into Orca and streams logs and re
 ```
 
 `npm run test:coverage` uses c8 to enforce 100% line, function and branch coverage.
+Install with `--no-bin-links` so `node_modules` holds no symlinks; Orca refuses to load a
+plugin folder that contains them.
 
 ## License
 
