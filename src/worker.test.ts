@@ -561,12 +561,12 @@ test('returns actionable warnings for every incomplete active-session state', ()
 
 test('registers the current-context panel requests and refresh command', async () => {
   const current = journal.unavailable('offline')
-  const handlers = new Map<string, () => journal.Current>()
+  const handlers = new Map<string, (input?: unknown) => journal.Current>()
   const posts: Array<{ event: string; payload?: unknown }> = []
   const commands = new Map<string, () => unknown>()
   const fake = {
     panels: {
-      handle: (name: string, handler: () => journal.Current) => handlers.set(name, handler),
+      handle: (name: string, handler: (input?: unknown) => journal.Current) => handlers.set(name, handler),
       post: (event: string, payload?: unknown) => posts.push({ event, payload })
     },
     commands: {
@@ -576,6 +576,7 @@ test('registers the current-context panel requests and refresh command', async (
   main.activate(fake as never, () => current)
   assert.deepEqual(handlers.get('context.get-current')?.(), current)
   assert.deepEqual(handlers.get('context.refresh-current')?.(), current)
+  assert.deepEqual(handlers.get('context.get-current')?.(null), current)
   assert.equal(commands.get('context-view-insight.refresh')?.(), '已请求刷新当前会话')
   assert.deepEqual(posts, [{ event: 'context.reload', payload: {} }])
 
