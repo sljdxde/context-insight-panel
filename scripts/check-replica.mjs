@@ -32,8 +32,7 @@ for (const marker of [
   'lc-turn',
   'lc-timeline-flag',
   'chart-row',
-  'event-canvas',
-  'event-column'
+  'chart-body'
 ]) {
   check(html.includes(marker), 'replica is missing ' + marker)
 }

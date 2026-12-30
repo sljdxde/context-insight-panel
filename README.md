@@ -16,13 +16,11 @@ and clears the display when the selection cannot be resolved. It never substitut
 
 The latest reported usage and window are separate from the estimated mix of visible records.
 Composition is charted as a ring. Tool usage is charted as aggregate input and output bars.
-A time-ordered column chart represents every visible record; each column is scaled to the
-largest record and exposes its category, timestamp, source size, tool call, estimate and
-share on hover. Percentages use the applicable chart total as the denominator. Estimates
-use four characters per token plus four per entry. Truncated tool results use recorded
-bytes as a rough proxy. Provider pruning, hidden instructions, images and reasoning
-retention can make these shares differ from the actual model input. Hover bars, columns
-or ring segments for exact source readings or labeled estimates.
+Percentages use the applicable chart total as the denominator. Estimates use four
+characters per token plus four per entry. Truncated tool results use recorded bytes as a
+rough proxy. Provider pruning, hidden instructions, images and reasoning retention can
+make these shares differ from the actual model input. Hover bars or ring segments for
+exact source readings or labeled estimates.
 
 ## Install
 

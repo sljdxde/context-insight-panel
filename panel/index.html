@@ -375,15 +375,6 @@
       .chart-track .output { background: var(--c-output); }
       .chart-value { text-align: right; font-weight: 600; font-size: 11.5px; }
 
-      .event-canvas {
-        display: flex; align-items: flex-end; gap: 2px; height: 104px; margin-top: 6px; padding-top: 4px;
-        overflow-x: auto; border-bottom: var(--lc-line-fine); scrollbar-width: thin;
-        background: repeating-linear-gradient(to top, transparent 0 25px, var(--lc-control-track) 25px 26px);
-      }
-      .event-column { flex: 1 0 3px; max-width: 12px; min-height: 2px; height: var(--h); border-radius: 2px 2px 0 0; background: var(--bar); }
-      .event-column:hover { filter: brightness(1.18); }
-      .event-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--lc-ink-2); font-size: 10px; }
-
       @container lc-card (width < 286px) {
         .ringBody { flex-direction: column; align-items: stretch; }
         .ring { align-self: center; }
@@ -833,7 +824,6 @@
 
       function renderBrowserCard(chat, data, parsed) {
         const root = el('browserCard');
-        const prevScroll = root.querySelector('.event-canvas')?.scrollLeft || 0;
         const pt = latest(chat);
         const title = `
           <div class="lc-card-title">
@@ -883,17 +873,6 @@
             <div class="chart-body">${rows}</div>`;
         })() : '';
 
-        // Event time-ordered column chart
-        const ordered = [...parsed.entries].sort((a, b) => a.at - b.at || (a.call ?? 0) - (b.call ?? 0));
-        const peak = Math.max(...ordered.map(e => e.tokens), 1);
-        const cols = ordered.map(e => {
-          const [cname, ccolor] = categories[e.kind];
-          const src = e.tool ? `\n${e.tool} #${e.call}` : '';
-          return `<i class="event-column" style="--h:${(100 * e.tokens) / peak}%;--bar:${ccolor}"
-            data-tip="${esc(cname + '\n' + stamp(e.at) + ' · ' + exact(e.size) + (e.bytes ? ' 字节' : ' 字符') + '\n≈' + exact(e.tokens) + ' tokens · ' + pct(e.tokens, parsed.sum) + src)}"></i>`;
-        }).join('');
-        const evLegend = [...new Set(ordered.map(e => e.kind))].map(k => `<span>${dot(categories[k][1])}${categories[k][0]}</span>`).join('');
-
         root.innerHTML = title + `
           <div class="browser-head">
             <b>当前 · 可见记录构成</b>
@@ -902,15 +881,7 @@
           <div class="lc-stacked" style="height:11px">${dnaStrip}</div>
           <div class="cat-bars">${catBars}</div>
           ${toolHtml}
-          <hr class="section-divider" />
-          <div class="lc-card-title" style="margin-bottom:6px">事件明细图<small>峰值 ≈${fmt(peak)} tokens</small></div>
-          <div class="chart-legend">${evLegend}</div>
-          <div class="event-canvas" role="img" aria-label="每个事件的估算占用柱图，按时间排序">${cols}</div>
-          <div class="event-axis"><span>旧</span><span>新 · 共 ${ordered.length} 条</span></div>
-          <p class="caption">按可见记录估算（每 4 字符约 1 token，每条 +4；截断返回按字节计）。</p>
         `;
-        const canvas = root.querySelector('.event-canvas');
-        if (canvas) canvas.scrollLeft = prevScroll;
       }
 
       function clearCurrent(message) {

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "context-view-insight",
   "name": "Context Insight for Orca",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Orca adaptation of DSH Context: session, token, prompt and tool-call insight across local agent sessions.",
   "author": {
     "name": "sljdxde",
