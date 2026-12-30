@@ -29,7 +29,7 @@ or ring segments for exact source readings or labeled estimates.
 Requires Orca >= 1.4.259.
 
 ```sh
-orca plugin install sljdxde/orca-context-insight-v2
+orca plugin install sljdxde/context-insight-panel
 ```
 
 Orca asks for approval before enabling: the plugin runs a trusted worker that reads the active
